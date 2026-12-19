@@ -992,9 +992,9 @@ public final class ClientSession {
         case .ignore: return
         case .interrupt: halt(nack: .userInput)
         case .killAll:
+            onUserStop?()  // first, like userStop(): the mic tail must not follow the brain clear
             halt(nack: .escape)
             stopped = true
-            onUserStop?()
             overlay?.model.set(state: .paused, text: "Stopped")
         }
     }

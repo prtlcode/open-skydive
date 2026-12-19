@@ -66,14 +66,17 @@ import Testing
     state.listening = true
     state.ringStarted = true
     state.overlay.model.set(state: .listening)
+    state.mic.onChunk = { _ in }
     state.allowRingTalk = false  // toggled off mid-ring: mic closes, audio dropped
     #expect(!state.listening && !state.ringStarted)
+    #expect(state.mic.onChunk == nil)  // no tail chunk can follow the abort
     #expect(state.overlay.model.state == .idle)  // stopListening would leave .thinking (endAudio sent)
     state.allowRingTalk = true
     state.listening = true
     state.ringStarted = true
     state.stop()  // popover Stop / stop hotkey
     #expect(!state.listening && !state.ringStarted)
+    #expect(state.mic.onChunk == nil)
     #expect(state.overlay.model.state == .idle)
 }
 
@@ -92,8 +95,10 @@ import Testing
     state.listening = true
     state.ringStarted = true
     state.overlay.model.set(state: .listening)
+    state.mic.onChunk = { _ in }
     state.armRingTimer()
     try? await Task.sleep(nanoseconds: 300_000_000)
     #expect(!state.listening && !state.ringStarted)
+    #expect(state.mic.onChunk == nil)
     #expect(state.overlay.model.state == .idle)
 }

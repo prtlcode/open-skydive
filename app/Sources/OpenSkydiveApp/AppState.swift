@@ -212,7 +212,7 @@ final class AppState: ObservableObject {
     @Published var allowRingTalk: Bool {
         didSet {
             defaults.set(allowRingTalk, forKey: "allowRingTalk")
-            if !allowRingTalk, ringStarted { abortListening() }  // never leave the mic open
+            if !allowRingTalk, ringStarted { stop() }  // never leave the mic open
         }
     }
     /// True only while listening that a ring start began (a ring stop ends nothing else).
@@ -997,7 +997,7 @@ final class AppState: ObservableObject {
     }
 
     func armRingTimer() {
-        let t = DispatchWorkItem { [weak self] in if self?.ringStarted == true { self?.abortListening() } }
+        let t = DispatchWorkItem { [weak self] in if self?.ringStarted == true { self?.stop() } }
         ringTimer = t
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.ringMaxHold, execute: t)
     }
@@ -1023,6 +1023,7 @@ final class AppState: ObservableObject {
         ringTimer?.cancel()
         ringTimer = nil
         guard listening else { return }
+        mic.onChunk = nil  // mic.stop() flushes a tail chunk: it must not reach the brain
         mic.stop()
         listening = false
         overlay.model.set(state: .idle)
