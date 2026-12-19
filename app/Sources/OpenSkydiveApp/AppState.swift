@@ -1017,6 +1017,12 @@ final class AppState: ObservableObject {
         }
     }
 
+    /// Bridge abort (dead-man timer, its startup/shutdown): drop a ring-started take, never submit.
+    /// Hotkey dictation or idle: no-op. Not gated on allowRingTalk, same as stop.
+    func ringAbort() {
+        if ringStarted { stop() }
+    }
+
     /// Close the mic and drop what it heard: no endAudio, so nothing is transcribed or run.
     func abortListening() {
         ringStarted = false

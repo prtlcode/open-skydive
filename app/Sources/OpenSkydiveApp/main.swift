@@ -104,7 +104,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         registerShortcuts()
         // .deliverImmediately: the default coalesces while this accessory app is inactive,
         // dropping or replaying ring events out of order.
-        for (name, sel) in [("ai.prtl.ringtalk.start", #selector(ringStart)), ("ai.prtl.ringtalk.stop", #selector(ringStop))] {
+        for (name, sel) in [("ai.prtl.ringtalk.start", #selector(ringStart)), ("ai.prtl.ringtalk.stop", #selector(ringStop)),
+                          ("ai.prtl.ringtalk.abort", #selector(ringAbort))] {
             DistributedNotificationCenter.default().addObserver(self, selector: sel, name: .init(name), object: nil,
                                                                 suspensionBehavior: .deliverImmediately)
         }
@@ -185,6 +186,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     @objc func ringStart() { MainActor.assumeIsolated { state.ringTalk(start: true) } }
     @objc func ringStop() { MainActor.assumeIsolated { state.ringTalk(start: false) } }
+    @objc func ringAbort() { MainActor.assumeIsolated { state.ringAbort() } }
 
     /// Talk (hold), open the command box, and the optional extra stop
     /// shortcut, from Settings. Esc twice is separate (the input tap) and always on.

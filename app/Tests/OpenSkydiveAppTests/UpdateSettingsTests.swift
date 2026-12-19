@@ -102,3 +102,28 @@ import Testing
     #expect(state.mic.onChunk != nil)
     #expect(state.overlay.model.state == .idle)
 }
+
+/// Ring abort: drops a ring-started take (no endAudio), leaves hotkey dictation and idle alone.
+@MainActor
+@Test func ringAbortDropsOnlyRingStartedListening() {
+    let suite = "ai.openskydive.app.ringtalk-abort-tests"
+    guard let store = UserDefaults(suiteName: suite) else { return }
+    store.removePersistentDomain(forName: suite)
+    defer { store.removePersistentDomain(forName: suite) }
+    let state = AppState(store: store)
+    state.ringAbort()  // idle: no-op
+    #expect(!state.listening && !state.ringStarted)
+
+    state.listening = true  // hotkey dictation: untouched
+    state.ringAbort()
+    #expect(state.listening)
+    state.listening = false
+
+    // Ring-started, setting off: still aborts; overlay .idle means endAudio (.thinking) never ran.
+    state.listening = true
+    state.ringStarted = true
+    state.overlay.model.set(state: .listening)
+    state.ringAbort()
+    #expect(!state.listening && !state.ringStarted)
+    #expect(state.overlay.model.state == .idle)
+}
