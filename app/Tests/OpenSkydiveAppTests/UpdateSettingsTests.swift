@@ -38,7 +38,7 @@ import Testing
     #expect(u.menuTitle == "Check for Updates…" && u.menuEnabled)
 }
 
-/// Ring Talk: off by default and ignored; when allowed, start/stop are guarded.
+/// Ring Talk: off by default; start ignored when off; stop and toggle-off only end ring-started listening.
 @MainActor
 @Test func ringTalkIsOffByDefaultAndGuarded() {
     let suite = "ai.openskydive.app.ringtalk-tests"
@@ -48,12 +48,28 @@ import Testing
     let state = AppState(store: store)
     #expect(!state.allowRingTalk)
     state.ringTalk(start: true)  // disabled: ignored
-    #expect(!state.listening)
+    #expect(!state.listening && !state.ringStarted)
     state.allowRingTalk = true
     #expect(AppState(store: store).allowRingTalk)
     state.ringTalk(start: false)  // idle stop: no-op
     #expect(!state.listening)
+
+    // Hotkey-started listening: a ring stop must not end it.
     state.listening = true
-    state.ringTalk(start: true)  // already listening: no-op (would otherwise reach the mic)
+    state.ringTalk(start: false)
     #expect(state.listening)
+    state.ringTalk(start: true)  // already listening: no-op, not claimed by the ring
+    #expect(state.listening && !state.ringStarted)
+    state.listening = false
+
+    // Ring-started listening: stop ends it, even with the setting off.
+    state.listening = true
+    state.ringStarted = true
+    state.allowRingTalk = false  // toggled off mid-ring: mic closes
+    #expect(!state.listening && !state.ringStarted)
+    state.allowRingTalk = true
+    state.listening = true
+    state.ringStarted = true
+    state.stop()  // Esc twice
+    #expect(!state.listening && !state.ringStarted)
 }
