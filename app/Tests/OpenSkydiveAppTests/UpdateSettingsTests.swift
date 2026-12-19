@@ -65,11 +65,35 @@ import Testing
     // Ring-started listening: stop ends it, even with the setting off.
     state.listening = true
     state.ringStarted = true
-    state.allowRingTalk = false  // toggled off mid-ring: mic closes
+    state.overlay.model.set(state: .listening)
+    state.allowRingTalk = false  // toggled off mid-ring: mic closes, audio dropped
     #expect(!state.listening && !state.ringStarted)
+    #expect(state.overlay.model.state == .idle)  // stopListening would leave .thinking (endAudio sent)
     state.allowRingTalk = true
     state.listening = true
     state.ringStarted = true
-    state.stop()  // Esc twice
+    state.stop()  // popover Stop / stop hotkey
     #expect(!state.listening && !state.ringStarted)
+    #expect(state.overlay.model.state == .idle)
+}
+
+/// A lost ring stop: the 60 s cap drops the audio (no endAudio), it never runs it as a command.
+@MainActor
+@Test func ringMaxHoldAbortsWithoutSendingAudio() async {
+    let suite = "ai.openskydive.app.ringtalk-cap-tests"
+    guard let store = UserDefaults(suiteName: suite) else { return }
+    store.removePersistentDomain(forName: suite)
+    defer { store.removePersistentDomain(forName: suite) }
+    let saved = AppState.ringMaxHold
+    AppState.ringMaxHold = 0.05
+    defer { AppState.ringMaxHold = saved }
+    let state = AppState(store: store)
+    state.allowRingTalk = true
+    state.listening = true
+    state.ringStarted = true
+    state.overlay.model.set(state: .listening)
+    state.armRingTimer()
+    try? await Task.sleep(nanoseconds: 300_000_000)
+    #expect(!state.listening && !state.ringStarted)
+    #expect(state.overlay.model.state == .idle)
 }

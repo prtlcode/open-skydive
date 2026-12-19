@@ -212,13 +212,13 @@ final class AppState: ObservableObject {
     @Published var allowRingTalk: Bool {
         didSet {
             defaults.set(allowRingTalk, forKey: "allowRingTalk")
-            if !allowRingTalk, ringStarted { stopListening() }  // never leave the mic open
+            if !allowRingTalk, ringStarted { abortListening() }  // never leave the mic open
         }
     }
     /// True only while listening that a ring start began (a ring stop ends nothing else).
     var ringStarted = false
     private var ringTimer: DispatchWorkItem?
-    static let ringMaxHold: TimeInterval = 60
+    static var ringMaxHold: TimeInterval = 60
     /// Set by the update controller: one line in the popover when the daily check found a release.
     @Published var updateNote: String?
     /// Told after each brain start (updates: two failures in a row offer the previous version).
@@ -839,6 +839,7 @@ final class AppState: ObservableObject {
         }
         s.events.clock = { [weak self] c in self?.clock(c) }
         s.events.log = { NSLog("OpenSkydive: %@", $0) }
+        s.onUserStop = { [weak self] in self?.abortListening() }
         status = .connecting
         session = s
         s.start()
@@ -918,7 +919,7 @@ final class AppState: ObservableObject {
 
     func stop() {
         pendingText.removeAll()  // a request still waiting for the brain is dropped too
-        if listening { stopListening() }
+        abortListening()  // drop the mic without sending audio for a command
         session?.userStop()
     }
 
@@ -995,6 +996,12 @@ final class AppState: ObservableObject {
         }
     }
 
+    func armRingTimer() {
+        let t = DispatchWorkItem { [weak self] in if self?.ringStarted == true { self?.abortListening() } }
+        ringTimer = t
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.ringMaxHold, execute: t)
+    }
+
     /// Ring Talk bridge. Start needs the setting on and an idle mic; stop only ends
     /// listening the ring started (the bridge posts a stop on its own startup/shutdown).
     /// A missed stop ends after ringMaxHold.
@@ -1004,12 +1011,21 @@ final class AppState: ObservableObject {
             startListening()
             guard listening else { return }
             ringStarted = true
-            let t = DispatchWorkItem { [weak self] in if self?.ringStarted == true { self?.stopListening() } }
-            ringTimer = t
-            DispatchQueue.main.asyncAfter(deadline: .now() + Self.ringMaxHold, execute: t)
+            armRingTimer()
         } else if ringStarted {
             stopListening()
         }
+    }
+
+    /// Close the mic and drop what it heard: no endAudio, so nothing is transcribed or run.
+    func abortListening() {
+        ringStarted = false
+        ringTimer?.cancel()
+        ringTimer = nil
+        guard listening else { return }
+        mic.stop()
+        listening = false
+        overlay.model.set(state: .idle)
     }
 
     func stopListening() {

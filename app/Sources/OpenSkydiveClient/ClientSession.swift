@@ -994,12 +994,17 @@ public final class ClientSession {
         case .killAll:
             halt(nack: .escape)
             stopped = true
+            onUserStop?()
             overlay?.model.set(state: .paused, text: "Stopped")
         }
     }
 
+    /// Told on Esc twice and on any user stop, so the app can drop a mic it holds open.
+    public var onUserStop: (() -> Void)?
+
     public func userStop() {
         stopped = true
+        onUserStop?()
         halt(nack: .escape)
     }
 
