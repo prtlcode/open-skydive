@@ -1023,8 +1023,7 @@ final class AppState: ObservableObject {
         ringTimer?.cancel()
         ringTimer = nil
         guard listening else { return }
-        mic.onChunk = nil  // mic.stop() flushes a tail chunk: it must not reach the brain
-        mic.stop()
+        mic.stop(flushTail: false)  // an aborted take sends no tail chunk to the brain
         listening = false
         overlay.model.set(state: .idle)
     }

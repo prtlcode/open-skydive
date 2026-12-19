@@ -158,12 +158,14 @@ public final class MicStreamer {
         running = true
     }
 
-    public func stop() {
+    /// flushTail false drops the buffered tail (an aborted take): no chunk follows the stop.
+    public func stop(flushTail: Bool = true) {
         guard running else { return }
         engine.inputNode.removeTap(onBus: 0)
         engine.stop()
         running = false
-        if let tail = chunker.flush() { onChunk?(tail) }
+        let tail = chunker.flush()
+        if flushTail, let tail { onChunk?(tail) }
     }
 
     /// Public so tests can feed generated buffers without a microphone.
