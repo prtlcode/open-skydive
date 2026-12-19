@@ -60,7 +60,8 @@ struct SettingsView: View {
             .safeAreaInset(edge: .top, spacing: 0) {
                 Text((pane ?? .general).rawValue).font(T.title).foregroundStyle(P.ink)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 20).padding(.top, 14)
+                    .padding(.horizontal, 20).padding(.top, 14).padding(.bottom, 6)
+                    .background(Color(nsColor: .windowBackgroundColor))  // opaque, so scrolled rows do not show through the title
             }
         }
         .tint(P.canopy)
