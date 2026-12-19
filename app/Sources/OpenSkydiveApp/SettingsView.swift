@@ -380,6 +380,7 @@ struct SettingsView: View {
                 }
                 LabeledContent("Confirm / cancel") { HStack { Keycap(text: "Return"); Keycap(text: "Esc") } }
                 if let note = state.shortcutNote { Text(note).font(T.callout).foregroundStyle(P.cutaway) }
+                Toggle("Allow Ring Talk (R1)", isOn: $state.allowRingTalk)
                 Text("Esc twice always stops everything and cannot be changed. Shortcuts macOS already uses (Spotlight, screenshots, app switching and others) are refused.")
                     .font(T.callout).foregroundStyle(P.ink2)
                 if state.companion.talk != .defaultTalk {

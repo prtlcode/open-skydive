@@ -208,6 +208,8 @@ final class AppState: ObservableObject {
     /// Off by default: until it is on, or the user clicks "Check for Updates...",
     /// OpenSkydive makes no update request. It only tells; it never downloads by itself.
     @Published var updateDaily: Bool { didSet { defaults.set(updateDaily, forKey: "updateDailyCheck") } }
+    /// Settings > Shortcuts: let the Ring Talk (R1) bridge start and stop listening. Off by default.
+    @Published var allowRingTalk: Bool { didSet { defaults.set(allowRingTalk, forKey: "allowRingTalk") } }
     /// Set by the update controller: one line in the popover when the daily check found a release.
     @Published var updateNote: String?
     /// Told after each brain start (updates: two failures in a row offer the previous version).
@@ -387,6 +389,7 @@ final class AppState: ObservableObject {
         liveProvider = LiveProviders.forApp(d.string(forKey: "liveProvider"))
         autoStartBrain = d.object(forKey: "autoStartBrain") as? Bool ?? true
         updateDaily = d.bool(forKey: "updateDailyCheck")  // off unless turned on
+        allowRingTalk = d.bool(forKey: "allowRingTalk")  // off unless turned on
         voiceLocal = d.bool(forKey: "voiceLocal")
         speechModel = LocalSpeechModel.named(d.string(forKey: "speechModel"))?.id ?? ""
         voiceLanguage = d.string(forKey: "voiceLanguage") ?? ""
@@ -980,6 +983,13 @@ final class AppState: ObservableObject {
         } catch {
             overlay.model.showError("Microphone unavailable")
         }
+    }
+
+    /// Ring Talk bridge: ignored unless allowed; start only when idle, stop only
+    /// when listening (the bridge posts a stop on its own startup/shutdown).
+    func ringTalk(start: Bool) {
+        guard allowRingTalk, start != listening else { return }
+        if start { startListening() } else { stopListening() }
     }
 
     func stopListening() {

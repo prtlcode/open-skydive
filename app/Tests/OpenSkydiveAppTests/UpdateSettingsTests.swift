@@ -37,3 +37,23 @@ import Testing
                              current: "0.2.0")
     #expect(u.menuTitle == "Check for Updates…" && u.menuEnabled)
 }
+
+/// Ring Talk: off by default and ignored; when allowed, start/stop are guarded.
+@MainActor
+@Test func ringTalkIsOffByDefaultAndGuarded() {
+    let suite = "ai.openskydive.app.ringtalk-tests"
+    guard let store = UserDefaults(suiteName: suite) else { return }
+    store.removePersistentDomain(forName: suite)
+    defer { store.removePersistentDomain(forName: suite) }
+    let state = AppState(store: store)
+    #expect(!state.allowRingTalk)
+    state.ringTalk(start: true)  // disabled: ignored
+    #expect(!state.listening)
+    state.allowRingTalk = true
+    #expect(AppState(store: store).allowRingTalk)
+    state.ringTalk(start: false)  // idle stop: no-op
+    #expect(!state.listening)
+    state.listening = true
+    state.ringTalk(start: true)  // already listening: no-op (would otherwise reach the mic)
+    #expect(state.listening)
+}
