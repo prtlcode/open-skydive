@@ -463,8 +463,9 @@ final class AppState: ObservableObject {
     func hasRecentScreenFrame(at now: Date) -> Bool {
         guard let lastScreenFrameAt else { return false }
         let age = now.timeIntervalSince(lastScreenFrameAt)
-        // A frame newer than the caller's clock reading is recent too (the readiness view ticks once a second).
-        return age <= 5
+        // A frame up to 2 s newer than the caller's clock is recent too (the readiness view ticks once a second);
+        // anything further ahead means the wall clock jumped back, so it is not proof of live frames.
+        return age >= -2 && age <= 5
     }
 
     /// macOS's own shortcut table and enabled keyboards (read-only preferences).

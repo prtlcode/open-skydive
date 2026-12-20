@@ -14,6 +14,7 @@ import Testing
     let state = AppState(store: store)
     let clock = Date()
     state.lastScreenFrameAt = clock.addingTimeInterval(0.4)
+    #expect(!state.hasRecentScreenFrame(at: clock.addingTimeInterval(-3)))
     #expect(state.hasRecentScreenFrame(at: clock))
     #expect(state.hasRecentScreenFrame(at: clock.addingTimeInterval(5)))
     #expect(!state.hasRecentScreenFrame(at: clock.addingTimeInterval(6)))
