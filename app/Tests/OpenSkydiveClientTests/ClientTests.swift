@@ -19,6 +19,14 @@ import Testing
         #expect(ClientSession.grayJPEG(width: 0, height: 40) == nil)
     }
 
+    @Test func stalledCaptureRestartsAndKeepsCountingFrames() {
+        #expect(!ClientSession.captureStalled(now: 104, lastFrameAt: 100, startedAt: 0))
+        #expect(ClientSession.captureStalled(now: 106, lastFrameAt: 100, startedAt: 0))
+        #expect(!ClientSession.captureStalled(now: 106, lastFrameAt: 100, startedAt: 103))  // just restarted
+        let c = ScreenCapturer(options: CaptureOptions(), clock: SessionClock(), firstSeq: 41) { _ in }
+        #expect(c.seq == 41)
+    }
+
     // MARK: Executor, dry-run
 
     @Test func wireModeCannotUpgradeInput() {

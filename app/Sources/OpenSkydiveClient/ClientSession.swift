@@ -290,11 +290,15 @@ public final class ClientSession {
         } else if config.blankFrames {
             startBlankFrames()
         }
-        stateTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in self?.publishState() }
+        stateTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
+            self?.publishState()
+            self?.restartStalledCapture()
+        }
     }
 
     func startCapture() {
-        let c = ScreenCapturer(options: configCapture(), clock: clock) { [weak self] f in
+        captureStartedAt = clock.now()
+        let c = ScreenCapturer(options: configCapture(), clock: clock, firstSeq: lastFrameSeq) { [weak self] f in
             DispatchQueue.main.async { self?.sendFrame(f) }
         }
         c.onLog = { [weak self] m in DispatchQueue.main.async { self?.events.log(m) } }
@@ -315,6 +319,26 @@ public final class ClientSession {
             }
         }
         watchTargetApp()
+    }
+
+    var lastFrameSeq: UInt32 = 0
+    var lastFrameAt: Double = 0
+    var captureStartedAt: Double = 0
+
+    /// A healthy capture sends a heartbeat every second even on a still screen.
+    static func captureStalled(now: Double, lastFrameAt: Double, startedAt: Double) -> Bool {
+        now - max(lastFrameAt, startedAt) > 5
+    }
+
+    /// Display sleep (lid closed) ends the ScreenCaptureKit stream for good:
+    /// start a new one once the display is back. Private mode is left alone:
+    /// it sends nothing on purpose while its app has no window.
+    func restartStalledCapture() {
+        guard config.captureEnabled, !config.isPrivate, connection.isOpen, CGDisplayIsAsleep(CGMainDisplayID()) == 0,
+              Self.captureStalled(now: clock.now(), lastFrameAt: lastFrameAt, startedAt: captureStartedAt) else { return }
+        capturer?.stop()
+        events.log("capture: no frames, restarting")
+        startCapture()
     }
 
     /// False when target-app capture refused (app not on screen yet) or the
@@ -489,7 +513,10 @@ public final class ClientSession {
     }
 
     func sendFrame(_ f: CapturedFrame) {
-        guard connection.isOpen else { return }
+        // A replaced capturer may still deliver one queued frame.
+        guard connection.isOpen, f.seq > lastFrameSeq else { return }
+        lastFrameSeq = f.seq
+        lastFrameAt = clock.now()
         connection.send(media: MediaFrame(kind: .jpeg, ts: f.ts, seq: f.seq, payload: f.jpeg))
         send(EventType.mediaFrameMeta, f.meta)
         history.record(seq: f.seq, ts: f.ts, changedRect: f.changedRect)

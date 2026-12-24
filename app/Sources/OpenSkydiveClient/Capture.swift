@@ -77,8 +77,11 @@ public final class ScreenCapturer: NSObject, SCStreamOutput, SCStreamDelegate {
     public private(set) var framesSeen = 0
     public private(set) var framesSent = 0
 
-    public init(options: CaptureOptions, clock: SessionClock, onFrame: @escaping (CapturedFrame) -> Void) {
+    /// `firstSeq`: a restarted capture continues the numbering, because the
+    /// brain refuses frames whose sequence does not increase.
+    public init(options: CaptureOptions, clock: SessionClock, firstSeq: UInt32 = 0, onFrame: @escaping (CapturedFrame) -> Void) {
         self.options = options
+        self.seq = firstSeq
         self.clock = clock
         self.onFrame = onFrame
         self.display = Displays.geometry(for: options.displayID)
