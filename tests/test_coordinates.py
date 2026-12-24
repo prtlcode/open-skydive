@@ -113,6 +113,7 @@ def test_provider_conventions():
     cfg = Config()
     assert coordinate_space(get_provider("gemini:gemini-3.1-flash-lite", cfg)) == NORM1000
     assert coordinate_space(get_provider("openrouter:google/gemini-3.1-flash-lite", cfg)) == NORM1000
+    assert coordinate_space(get_provider("ollama:qwen4:35b-a3b", cfg)) == NORM1000
     assert coordinate_space(get_provider("openrouter:anthropic/claude-haiku-5-5", cfg)) == PIXELS
     assert coordinate_space(get_provider("ollama:qwen2.5vl", cfg)) == PIXELS
     assert coordinate_space(get_provider("deepseek:deepseek-flash", cfg)) == NORM1000

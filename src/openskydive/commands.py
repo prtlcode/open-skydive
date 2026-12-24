@@ -664,4 +664,5 @@ def coordinate_space(provider, override: str | None = None) -> str:
 
 def model_space(model: str) -> str:
     """Convention by model id, for adapters that serve many vendors' models."""
-    return NORM1000 if "gemini" in model.lower() else PIXELS
+    # Qwen 4 mixes grid and pixel numbers when asked for pixels; asked for the grid it is exact.
+    return NORM1000 if any(k in model.lower() for k in ("gemini", "qwen4")) else PIXELS
